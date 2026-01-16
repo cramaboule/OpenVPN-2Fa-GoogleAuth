@@ -35,7 +35,7 @@ The `openvpn.pam.template` file is a template for configuring PAM (Pluggable Aut
 1. **Clone the Repository**: Start by cloning this repository to your local machine:
 
     ```bash
-    git clone https://github.com/.....
+    git clone https://github.com/cramaboule/OpenVPN-2Fa-GoogleAuth.git
     ```
 
 2. **Navigate to the Repository Directory**: Change directory to the cloned repository:
