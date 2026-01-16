@@ -1,0 +1,183 @@
+# OpenVPN with 2FA using Google Authenticator [Ubuntu 24.04] (from Ubuntu 20.04)
+
+This repository contains scripts and a template file to set up and manage **OpenVPN** with **two-factor authentication (2FA)** using **Google Authenticator**. The project includes various shell scripts to install OpenVPN, manage users, and create ZIP files with necessary credentials and send it to the user.
+(forked from zaheerahmad33/OpenVPN-2FA-GoogleAuth)
+
+## Table of Contents
+
+- [Scripts](#scripts)
+  - [openvpn-install.sh](#openvpn-installsh)
+  - [manage.sh](#managesh)
+- [Template File](#template-file)
+- [Set-up](#set-up)
+- [Usage](#usage)
+- [Connecting with OpenVPN Client](#connecting-with-openvpn-client)
+- [Credits](#credits)
+
+## Scripts
+
+### openvpn-install.sh
+
+The `openvpn-install.sh` script is used to install or remove OpenVPN on the server. It provides an easy way to set up OpenVPN on your server or remove it if necessary.
+
+### manage.sh
+
+The `manage.sh` script is a helper script that allows you to manage OpenVPN users. It provides options to `create`, `revoke`, check the `status` of users or `send` via email the creditentials for the user to connect.
+
+## Template File
+
+### openvpn.pam.template
+
+The `openvpn.pam.template` file is a template for configuring PAM (Pluggable Authentication Module) for OpenVPN. It can be customized according to your OpenVPN setup requirements.
+
+## Set-up
+
+1. **Clone the Repository**: Start by cloning this repository to your local machine:
+
+    ```bash
+    git clone https://github.com/.....
+    ```
+
+2. **Navigate to the Repository Directory**: Change directory to the cloned repository:
+
+    ```bash
+    cd OpenVPN-2FA-GoogleAuth
+    ```
+
+3. **Make Scripts Executable**: Make all shell scripts executable:
+
+    ```bash
+    chmod +x *.sh
+    ```
+
+4. **Run Scripts as `sudo`**: The scripts need to be run with root access or sudo privileges. Make sure your user account has the necessary permissions. You can run the scripts as `sudo`:
+
+   **Installing OpenVPN**: To install or remove OpenVPN on the server, run:
+
+     ```bash
+     sudo ./openvpn-install.sh
+     ```
+
+5. **Configure PAM**: After installing OpenVPN, you need to configure PAM using the provided template file.
+
+    - **Find the Path of `pam_google_authenticator.so`**: Depending on your system architecture (x86_64 or amd64), the path may vary. Use the following `find` command to locate the file:
+
+        ```bash
+        find / -name pam_google_authenticator.so 2>/dev/null
+        ```
+
+        Make note of the path returned by the command.
+
+    - **Edit the PAM Template**: Open the `openvpn.pam.template` file in a text editor:
+
+        ```bash
+        nano openvpn.pam.template
+        ```
+
+    - Replace the placeholder path in the template file with the path you found for the `pam_google_authenticator.so` file.
+
+    - **Copy the Template to the PAM Configuration Directory**: After editing the `openvpn.pam.template` file, copy it to `/etc/pam.d/openvpn`:
+
+        ```bash
+        sudo cp openvpn.pam.template /etc/pam.d/openvpn
+        ```
+   
+6. **Modify** `server.conf` and `client-template.txt` to keep the connection for 9 hours and have access to sbgmb ressources 
+   
+   - **Open `server.conf`** with nano:
+   
+        ```bash
+        sudo nano /etc/openvpn/server.conf
+        ``` 
+
+   - **Add/Modify** these lines:
+   
+     ```bash
+     push "dhcp-option DNS <IP_ADDRESS>"
+     push "dhcp-option DNS <IP_ADDRESS>"
+     push "dhcp-option DOMAIN <DOMAIN>"
+     push "route 192.168.10.0 255.255.255.0"
+     # push "redirect-gateway def1 bypass-dhcp"
+	 # 9h 
+     auth-gen-token 32400
+     reneg-sec 32400
+     ```
+     
+   - **Restart Openvpn services**
+   
+      ```bash
+      sudo service openvpn restart
+      ```
+   - **Open `client-template.txt`** with nano:
+
+     ```bash
+     sudo nano /etc/openvpn/client-template.txt
+     ``` 
+
+   - **Look for `reneg-sec`** and change it like this:
+
+       ```bash
+       reneg-sec 32400
+      ```
+
+   - **Look for the line where is says** `openvpn-plugin-auth-pam.so ` and comment it (no need for Windows) add an `#` at the begining like this:
+
+      ```bash
+      # plugin /usr/lib/openvpn/openvpn-plugin-auth-pam.so openvpn login USERNAME password PASSWORD pin OTP
+      ```
+
+# Usage
+
+1. **Managing Users**: Utilize `manage.sh` to `create`, `revoke`, check the `status` of OpenVPN users or `send` via email the credentials of the user.
+
+    - **Create Users**: 
+
+        ```bash
+        sudo ./manage.sh create newusername
+        ```
+
+    - **Revoke Users**:
+
+        ```bash
+        sudo ./manage.sh revoke username
+        ```
+
+    - **Check User Status**:
+
+        ```bash
+        sudo ./manage.sh status
+        ```
+
+   - **Send User Credentials via email**:
+
+       ```bash
+       sudo ./manage.sh send username email
+       ```
+
+## Connecting with OpenVPN Client
+
+### On Windows:
+
+1. **Unzip the folder** to access its contents.
+
+2. **Scan the QR Code** with your phone: Inside the unzipped folder, you will find a QR code image file (e.g., `qrcode.png`). Use a 2FA (two-factor authentication) app like **2FA Authenticator** or **Twilio Authy Authenticator** or **Google Authenticator** to scan the QR code.
+
+3. **Import the .ovpn File**: Import the `.ovpn` file found in the unzipped folder into your OpenVPN client. This file contains the configuration settings necessary to connect to the OpenVPN server.
+
+4. **Provide Credentials**: When prompted by the OpenVPN client, provide the following credentials the **first time you connect**:
+    - **Username**: Enter the username you created.
+    - **Password**: Enter the password associated with the username.
+    - **Private Key Password**: If prompted, enter the private key password included in the ZIP file.
+    - **2FA Code**: Enter the two-factor authentication code generated by your 2FA app after scanning the QR code.
+
+5. **Connect**: Once all credentials are provided and the `.ovpn` file is imported, proceed to connect to the OpenVPN server using the OpenVPN client.
+
+6. **Enter OTP**: For the next connections, you only need to provide the OTP password
+
+## Credits
+
+This repository is based on modifications of scripts from the following repositories:
+
+- [perfecto25/openvpn_2fa](https://github.com/perfecto25/openvpn_2fa)
+- [angristan/openvpn-install](https://github.com/angristan/openvpn-install)
+- [zaheerahmad33/OpenVPN-2FA-GoogleAuth](https://github.com/zaheerahmad33/OpenVPN-2FA-GoogleAuth)
